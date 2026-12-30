@@ -21,3 +21,11 @@ NS - Identifies authoritative name servers
 TXT - Stores text information, often used for verification and email security
 
 """
+"""
+ICMP - Internet Control Message Protocol
+How ping works ---- Imagine your computer wants to check whether google.com is reachable.
+       1. YOur computer sends an ICMP Echo Request 
+       2. The destination receives the request, if permitted.
+       3. The destination sends an ICMP Echo Reply
+       4. You computer measures how lonmg the round trip took.
+"""

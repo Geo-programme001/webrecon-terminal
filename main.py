@@ -1,16 +1,16 @@
 import os
 import time
-import colorama
 import platform
 import sys
 import socket 
 import dns.resolver
+import subprocess
 from datetime import datetime
-from colorama import Fore,Style,init
+from colorama import Fore, init
 init(autoreset = True) #INARUDISHA THE ORIGINAL COLOR OF TERMINAL AFTER COLOR IMECHANGE ANYWHERE IN THE PROGRAM
 
 def clear_screen():
-    os.system("clear")
+    os.system("cls" if os.name == "nt" else "clear")
 def display_banner():
     print(Fore.GREEN + """
 ╔══════════════════════════════════════════════╗
@@ -35,11 +35,11 @@ def dns_lookup(domain):
             for answer in answers:
                 print(Fore.GREEN + f"   {answer}")
         except dns.resolver.NoAnswer:
-            print(Fore.WHITE + "  No records Founds!")
-        except dns.resover.NXDOMAIN:
+            print(Fore.WHITE + "  No records found!")
+        except dns.resolver.NXDOMAIN:
             print(Fore.RED + " Domain does not exist!")
             break
-        except dns.resolve.Timeout:
+        except dns.resolver.LifetimeTimeout:
             print(Fore.RED + "   DNS Query timed out!")
         except dns.resolver.NoNameservers:
             print(Fore.RED + "   NO DNS nameserver available!")
@@ -62,13 +62,42 @@ def port_check(target,port):
     except ConnectionRefusedError:
         print(Fore.RED + "[-] Status: CLOSED")
     except socket.timeout:
-        print(Fore.YELLOW + "[!] DNS Resolution Failed.")
+        print(Fore.YELLOW + "[!] Connection timed out.")
     except OSError as error:
         print(Fore.RED + f"[!] Connection error: {error}")
     print(Fore.CYAN + "====================================")
 
+#============================PING ===============================
+def ping_host(target):
+    print(Fore.CYAN + "\n==================== NETWORK CONNECTIVITY ===============")
+    print(Fore.WHITE + f"Target: {target}")
+    try:
+        if platform.system() == "Windows":
+            command = ["ping","-n","4",target]
+        else:
+            command = ["ping","-c","4",target]
+        result = subprocess.run(
+            command,
+            capture_output = True,
+            text = True,
+            timeout = 15
+        )
+        print(result.stdout)
+        if result.returncode == 0:
+            print(Fore.GREEN + "[+] Status: HOST RESPONDED")
+        else:
+            print(Fore.RED + "[-] Status: NO RESPONSE")
+    except subprocess.TimeoutExpired:
+        print(Fore.YELLOW + "[!] Ping operation timed out.")
+    except FileNotFoundError:
+        print(Fore.RED + "[!] Ping utility not found.")
+    except Exception as error:
+        print(Fore.RED + f"[!] Error: {error}")
+    print(Fore.CYAN + "===============================================")
 
-
+#=============================== TRACEROUTE ==========================
+def traceroute():
+    print("We will add the traceroute functionality soon!")
 
 
 def startup():
@@ -104,6 +133,8 @@ whoami - Outputs the name of the user
 date   - Outputs the currrent date and time
 sysinfo - Shows the system information of the host device
 uptime - Shows how long WEBRECON has been up
+dnslookup - Performs DNS record lookups
+portcheck - Checks whether a TCP port is open
 """)
     elif command == "exit":
         print(Fore.RED + "Shutting down WEBRECON")
@@ -136,7 +167,7 @@ uptime - Shows how long WEBRECON has been up
         print(Fore.GREEN + "\n========== SYSTEM INFORMATION ==========")
         print(f'Operating System: {platform.system()}')
         print(f"OS Version: {platform.version()}")
-        print(f"Computer Name: {platform.node}")
+        print(f"Computer Name: {platform.node()}")
         print(f"Working Directory: {os.getcwd()}")
         print(f"Python Version: {sys.version.split()[0]}")
         print("============================================")
@@ -151,10 +182,17 @@ uptime - Shows how long WEBRECON has been up
             if 1 <= port <= 65535:
                 port_check(target, port)
             else:
-                print(Fore.RED + "Inavlid port number!")
+                print(Fore.RED + "Invalid port number!")
         except ValueError:
-            print(Fore.RED + "Port must be a mumber!")
-
+            print(Fore.RED + "Port must be a number!")
+    elif command == "ping":
+        target = input("Enter target hostname/IP: ").strip()
+        if target:
+            ping_host(target)
+        else:
+            print(Fore.RED + "Please enter a target.")
+    elif command == "traceroute":
+        traceroute()
             
     else:
         print(Fore.YELLOW + "Unknown command!")
