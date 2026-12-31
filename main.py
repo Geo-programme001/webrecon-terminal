@@ -96,9 +96,35 @@ def ping_host(target):
     print(Fore.CYAN + "===============================================")
 
 #=============================== TRACEROUTE ==========================
-def traceroute():
-    print("We will add the traceroute functionality soon!")
+def traceroute_host(target):
+    print(Fore.CYAN + "\n====================== TRACEROUTE ============================")
+    print(Fore.WHITE + f"Target: {target}")
 
+    try:
+        if platform.system() == "Windows":
+            command = ["tracert","-h", "12", target]
+        else:
+            command = ["traceroute","-m", "12", target]
+        result = subprocess.run(
+            command,
+            capture_output = True,
+            text = True,
+            timeout = 90
+        )
+        print(result.stdout)
+        if result.returncode == 0:
+            print(Fore.GREEN + "[+] Traceroute completed.")
+        else:
+            print(Fore.RED + "[-] Traceroute returned an error.")
+            if result.stderr:
+                print(result.stderr)
+    except subprocess.TimeoutExpired:
+        print(Fore.YELLOW + "[!] Traceroute operation timed out.")
+    except FileNotFoundError:
+        print(Fore.RED + "[!] Traceroute utility not found.")
+    except Exception as error:
+        print(Fore.RED + f"[!] Error: {error}")
+    print(Fore.CYAN + "===================================")
 
 def startup():
     clear_screen()
@@ -119,6 +145,7 @@ start_time = time.time()
 while True:
     command = input("root@webrecon:~$ ").strip().lower()
     command_history.append(command)
+
     if command == "help":
         print(Fore.CYAN + "Showing available commands...")
         time.sleep(1)
@@ -136,9 +163,11 @@ uptime - Shows how long WEBRECON has been up
 dnslookup - Performs DNS record lookups
 portcheck - Checks whether a TCP port is open
 """)
+        
     elif command == "exit":
         print(Fore.RED + "Shutting down WEBRECON")
         break
+
     elif command == "about":
         print("""
         WEBRECON TERMINAL
@@ -146,16 +175,20 @@ portcheck - Checks whether a TCP port is open
         Developer: Geoffrey
         Purpose: Web reconnaissance and connectivity analysis.
         """)
+
     elif command == "clear":
         clear_screen()
+
     elif command == "history":
         print(Fore.CYAN + "COMMAND HISTORY")
         for number, item in enumerate(command_history, start = 1):
             print(f"{number}. {item}")
     elif command == "whoami":
         print(username)
+
     elif command == "date":
         print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
     elif command == "uptime":
         current_time = time.time()
         uptime = current_time - start_time
@@ -163,6 +196,7 @@ portcheck - Checks whether a TCP port is open
         minutes = int((uptime % 3600) /60)
         seconds = int(uptime % 60 )
         print(Fore.GREEN + f"WEBRECON has been running for {hours}h {minutes}m {seconds}s")
+
     elif command == "sysinfo":
         print(Fore.GREEN + "\n========== SYSTEM INFORMATION ==========")
         print(f'Operating System: {platform.system()}')
@@ -171,6 +205,7 @@ portcheck - Checks whether a TCP port is open
         print(f"Working Directory: {os.getcwd()}")
         print(f"Python Version: {sys.version.split()[0]}")
         print("============================================")
+
     elif command == "dnslookup":
         hostname = input("Enter Domain Name: ").strip().lower()
         dns_lookup(hostname)
@@ -185,15 +220,21 @@ portcheck - Checks whether a TCP port is open
                 print(Fore.RED + "Invalid port number!")
         except ValueError:
             print(Fore.RED + "Port must be a number!")
+
     elif command == "ping":
         target = input("Enter target hostname/IP: ").strip()
         if target:
             ping_host(target)
         else:
             print(Fore.RED + "Please enter a target.")
+
     elif command == "traceroute":
-        traceroute()
-            
+        target = input("Enter target hostname/IP: ").strip()
+        if target:
+            traceroute_host(target)
+        else:
+            print(Fore.RED + "Please enter a target.")
+
     else:
         print(Fore.YELLOW + "Unknown command!")
 
