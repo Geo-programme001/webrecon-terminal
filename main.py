@@ -5,6 +5,7 @@ import sys
 import socket 
 import dns.resolver
 import subprocess
+import requests
 from datetime import datetime
 from colorama import Fore, init
 init(autoreset = True) #INARUDISHA THE ORIGINAL COLOR OF TERMINAL AFTER COLOR IMECHANGE ANYWHERE IN THE PROGRAM
@@ -187,6 +188,28 @@ def arp_discovery():
         print(Fore.RED + f"[!] Error: {error}")
     print(Fore.CYAN + "================================================")
 
+def inspect_headers(url):
+    print(Fore.CYAN + "\n================================= HTTP HEADER INSPECTOR =========================")
+    print(Fore.WHITE + f"Target: {url}")
+    try:
+        response = requests.head(
+            url,
+            timeout = 10,
+            allow_redirects = True
+        )
+        print(Fore.GREEN + f"\nStatus Code: {response.status_code}")
+        print(Fore.YELLOW + "\n============== RESPONSE HEADERS ===========")
+        for header,value in response.headers.items():
+            print(Fore.WHITE + f"{header}: {value}")
+    except requests.exceptions.Timeout:
+        print(Fore.YELLOW + "[!] Request Timeout")
+    except requests.exceptions.ConnectionError:
+        print(Fore.RED + "[!] Could Not connect to the server.")
+    except requests.exceptions.InvalidURL:
+        print(Fore.RED + "[!] Invalid URL.")
+    except requests.exceptions.RequestException as error:
+        print(Fore.RED + f"[!] Request Error: {error}")
+    print(Fore.CYAN + "\n==========================================")
 def startup():
     clear_screen()
     display_banner()
@@ -300,8 +323,14 @@ portcheck - Checks whether a TCP port is open
         netinfo()
 
     elif command == "arp":
-        arp_discovery()        
+        arp_discovery() 
 
+    elif command == "headers":
+        url = input("Enter Target URL: ").strip()
+        if url:
+            inspect_headers(url)       
+        else:
+            print(Fore.RED + "Please enter URL!")
     else:
         print(Fore.YELLOW + "Unknown command!")
 
