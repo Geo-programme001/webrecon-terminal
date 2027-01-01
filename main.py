@@ -66,7 +66,8 @@ def port_check(target,port):
     except ConnectionRefusedError:
         print(Fore.RED + "[-] Status: CLOSED")
     except socket.timeout:
-        print(Fore.YELLOW + "[!] Connection timed out.")
+        print(Fore.YELLOW + "[!] Status: NO RESPONSE")
+        print(Fore.YELLOW + "[!] The connection attempt exceeded the timeout.")
     except OSError as error:
         print(Fore.RED + f"[!] Connection error: {error}")
     print(Fore.CYAN + "====================================")
