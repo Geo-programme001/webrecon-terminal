@@ -11,7 +11,10 @@ from colorama import Fore, init
 init(autoreset = True) #INARUDISHA THE ORIGINAL COLOR OF TERMINAL AFTER COLOR IMECHANGE ANYWHERE IN THE PROGRAM
 
 def clear_screen():
-    os.system("cls" if os.name == "nt" else "clear")
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "cls"], check=False)
+    else:
+        subprocess.run(["clear"], check=False)
 def display_banner():
     print(Fore.GREEN + """
 ╔══════════════════════════════════════════════╗
@@ -188,7 +191,35 @@ def arp_discovery():
         print(Fore.RED + f"[!] Error: {error}")
     print(Fore.CYAN + "================================================")
 
+def analyze_security_headers(headers):
+    security_headers = {
+        "Strict-Transport-Security": "Enforces HTTPS",
+        "Content-Security-Policy": "Controls content sources",
+        "X-Content-Type-Options": "Prevents MIME sniffing",
+        "X-Frame-Options": "Controls iframe embedding",
+        "Referrer-Policy": "Controls referrer information"
+    }
+    print(Fore.CYAN + "\n====================== SECURITY HEADER ANALYSIS ================")
+    present = 0
+    missing = 0
+    for header, description in security_headers.items():
+        value = headers.get(header)
+        if value:
+            print(Fore.GREEN + f"[+] {header}: PRESENT")
+            print(Fore.WHITE + f" Value: {value}")
+            present += 1
+        else:
+            print(Fore.RED + f"[-] {header}: MISSING")
+            print(Fore.WHITE + f" Purpose: {description}")
+            missing += 1
+    print(Fore.CYAN + "\n============== ANALYSIS SUMMARY ==========================")
+    print(Fore.GREEN + f"Security headers present: {present}")
+    print(Fore.RED + f"Security headers missing: {missing}")
+    print(Fore.CYAN + "=============================================================")
+
 def inspect_headers(url):
+    if not url.startswith(("https://","http://")):
+        url = "https://" + url
     print(Fore.CYAN + "\n================================= HTTP HEADER INSPECTOR =========================")
     print(Fore.WHITE + f"Target: {url}")
     try:
@@ -201,6 +232,7 @@ def inspect_headers(url):
         print(Fore.YELLOW + "\n============== RESPONSE HEADERS ===========")
         for header,value in response.headers.items():
             print(Fore.WHITE + f"{header}: {value}")
+        analyze_security_headers(response.headers)
     except requests.exceptions.Timeout:
         print(Fore.YELLOW + "[!] Request Timeout")
     except requests.exceptions.ConnectionError:
@@ -210,6 +242,7 @@ def inspect_headers(url):
     except requests.exceptions.RequestException as error:
         print(Fore.RED + f"[!] Request Error: {error}")
     print(Fore.CYAN + "\n==========================================")
+
 def startup():
     clear_screen()
     display_banner()
@@ -218,121 +251,134 @@ def startup():
         "[+] Loading Python modules....",
         "[+] Preparing terminal...",
         "[+] System ready!"
-] 
+    ]
     for message in startup_messages:
         print(Fore.GREEN + message)
         time.sleep(1)
-startup()
-command_history = []
-username = "Geoffrey"
-start_time = time.time()
-while True:
-    command = input("root@webrecon:~$ ").strip().lower()
-    command_history.append(command)
 
-    if command == "help":
-        print(Fore.CYAN + "Showing available commands...")
-        time.sleep(1)
-        print("""
+def main():
+    startup()
+    command_history = []
+    username = "Geoffrey"
+    start_time = time.time()
+
+    while True:
+        command = input("root@webrecon:~$ ").strip().lower()
+        command_history.append(command)
+
+        if command == "help":
+            print(Fore.CYAN + "Showing available commands...")
+            time.sleep(1)
+            print("""
 AVAILABLE COMMANDS
-help   - Display available commands
-about  - Display terminal information
-clear  - Clear the terminal screen
-exit   - Close WEBRECON
-history - Shows the previous commands
-whoami - Outputs the name of the user
-date   - Outputs the currrent date and time
-sysinfo - Shows the system information of the host device
-uptime - Shows how long WEBRECON has been up
-dnslookup - Performs DNS record lookups
-portcheck - Checks whether a TCP port is open
+help       - Display available commands
+about      - Display terminal information
+clear      - Clear the terminal screen
+exit       - Close WEBRECON
+history    - Shows the previous commands
+whoami     - Outputs the name of the user
+date       - Outputs the current date and time
+sysinfo    - Shows the system information of the host device
+uptime     - Shows how long WEBRECON has been up
+dnslookup  - Performs DNS record lookups
+portcheck  - Checks whether a TCP port is open
+ping       - Checks host connectivity
+traceroute - Displays the route to a target
+netinfo    - Shows network interface and routing information
+arp        - Displays the ARP or neighbor table
+headers    - Inspects HTTP response headers
 """)
-        
-    elif command == "exit":
-        print(Fore.RED + "Shutting down WEBRECON")
-        break
 
-    elif command == "about":
-        print("""
-        WEBRECON TERMINAL
-        Version: 1.0
-        Developer: Geoffrey
-        Purpose: Web reconnaissance and connectivity analysis.
-        """)
+        elif command == "exit":
+            print(Fore.RED + "Shutting down WEBRECON")
+            break
 
-    elif command == "clear":
-        clear_screen()
+        elif command == "about":
+            print("""
+            WEBRECON TERMINAL
+            Version: 1.0
+            Developer: Geoffrey
+            Purpose: Web reconnaissance and connectivity analysis.
+            """)
 
-    elif command == "history":
-        print(Fore.CYAN + "COMMAND HISTORY")
-        for number, item in enumerate(command_history, start = 1):
-            print(f"{number}. {item}")
-    elif command == "whoami":
-        print(username)
+        elif command == "clear":
+            clear_screen()
 
-    elif command == "date":
-        print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        elif command == "history":
+            print(Fore.CYAN + "COMMAND HISTORY")
+            for number, item in enumerate(command_history, start=1):
+                print(f"{number}. {item}")
 
-    elif command == "uptime":
-        current_time = time.time()
-        uptime = current_time - start_time
-        hours = int(uptime // 3600)
-        minutes = int((uptime % 3600) /60)
-        seconds = int(uptime % 60 )
-        print(Fore.GREEN + f"WEBRECON has been running for {hours}h {minutes}m {seconds}s")
+        elif command == "whoami":
+            print(username)
 
-    elif command == "sysinfo":
-        print(Fore.GREEN + "\n========== SYSTEM INFORMATION ==========")
-        print(f'Operating System: {platform.system()}')
-        print(f"OS Version: {platform.version()}")
-        print(f"Computer Name: {platform.node()}")
-        print(f"Working Directory: {os.getcwd()}")
-        print(f"Python Version: {sys.version.split()[0]}")
-        print("============================================")
+        elif command == "date":
+            print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
-    elif command == "dnslookup":
-        hostname = input("Enter Domain Name: ").strip().lower()
-        dns_lookup(hostname)
+        elif command == "uptime":
+            current_time = time.time()
+            uptime = current_time - start_time
+            hours = int(uptime // 3600)
+            minutes = int((uptime % 3600) / 60)
+            seconds = int(uptime % 60)
+            print(Fore.GREEN + f"WEBRECON has been running for {hours}h {minutes}m {seconds}s")
 
-    elif command == "portcheck":
-        target  = input("Enter target hostname/IP: ").strip()
-        try:
-            port = int(input("Enter port number: "))
-            if 1 <= port <= 65535:
-                port_check(target, port)
+        elif command == "sysinfo":
+            print(Fore.GREEN + "\n========== SYSTEM INFORMATION ==========")
+            print(f"Operating System: {platform.system()}")
+            print(f"OS Version: {platform.version()}")
+            print(f"Computer Name: {platform.node()}")
+            print(f"Working Directory: {os.getcwd()}")
+            print(f"Python Version: {sys.version.split()[0]}")
+            print("============================================")
+
+        elif command == "dnslookup":
+            hostname = input("Enter Domain Name: ").strip().lower()
+            dns_lookup(hostname)
+
+        elif command == "portcheck":
+            target = input("Enter target hostname/IP: ").strip()
+            try:
+                port = int(input("Enter port number: "))
+                if 1 <= port <= 65535:
+                    port_check(target, port)
+                else:
+                    print(Fore.RED + "Invalid port number!")
+            except ValueError:
+                print(Fore.RED + "Port must be a number!")
+
+        elif command == "ping":
+            target = input("Enter target hostname/IP: ").strip()
+            if target:
+                ping_host(target)
             else:
-                print(Fore.RED + "Invalid port number!")
-        except ValueError:
-            print(Fore.RED + "Port must be a number!")
+                print(Fore.RED + "Please enter a target.")
 
-    elif command == "ping":
-        target = input("Enter target hostname/IP: ").strip()
-        if target:
-            ping_host(target)
+        elif command == "traceroute":
+            target = input("Enter target hostname/IP: ").strip()
+            if target:
+                traceroute_host(target)
+            else:
+                print(Fore.RED + "Please enter a target.")
+
+        elif command == "netinfo":
+            netinfo()
+
+        elif command == "arp":
+            arp_discovery()
+
+        elif command == "headers":
+            url = input("Enter Target URL: ").strip()
+            if url:
+                inspect_headers(url)
+            else:
+                print(Fore.RED + "Please enter URL!")
         else:
-            print(Fore.RED + "Please enter a target.")
+            print(Fore.YELLOW + "Unknown command!")
 
-    elif command == "traceroute":
-        target = input("Enter target hostname/IP: ").strip()
-        if target:
-            traceroute_host(target)
-        else:
-            print(Fore.RED + "Please enter a target.")
 
-    elif command == "netinfo":
-        netinfo()
-
-    elif command == "arp":
-        arp_discovery() 
-
-    elif command == "headers":
-        url = input("Enter Target URL: ").strip()
-        if url:
-            inspect_headers(url)       
-        else:
-            print(Fore.RED + "Please enter URL!")
-    else:
-        print(Fore.YELLOW + "Unknown command!")
+if __name__ == "__main__":
+    main()
 
 
 
