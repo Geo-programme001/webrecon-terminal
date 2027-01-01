@@ -126,6 +126,67 @@ def traceroute_host(target):
         print(Fore.RED + f"[!] Error: {error}")
     print(Fore.CYAN + "===================================")
 
+def netinfo():
+    print(Fore.CYAN + "\n================ NETWORK INFORMATION ====================")
+    if platform.system() == "Windows":
+        commands = [
+            ("NETWORK INTERFACES", ["ipconfig","/all"]),
+            ("ROUTING TABLE",["route","print", "-4"])
+        ]
+    else:
+        commands = [
+            ("NETWORK INTERFACES", ["ip", "addr"]),
+            ("ROUTING TABLE", ["ip", "route"])
+        ]
+    for title, command in commands:
+        print(Fore.YELLOW + f"\n ===================== {title} ==============")
+        try:
+            result = subprocess.run(
+                command,
+                capture_output = True,
+                text =True,
+                timeout = 15
+            )
+            if result.returncode == 0:
+                print(Fore.WHITE + result.stdout)
+            else:
+                print(Fore.RED + "[!] Command execution failed.")
+                print(result.stderr)
+        except subprocess.TimeoutExpired:
+            print(Fore.YELLOW + "[!] Operation timed out.")
+        except FileNotFoundError:
+            print(Fore.RED + "[!] Network utility not found.")
+        except Exception as error:
+            print(Fore.RED + f"[!] Error: {error}")
+    print(Fore.CYAN + "\n=============================================")
+
+def arp_discovery():
+    print(Fore.CYAN + "\n====================== ARP DISCOVERY =========================")
+    try:
+        if platform.system() == "Windows":
+            command = ['arp','-a']
+        else:
+            command = ["ip", "neigh"]
+        result = subprocess.run(
+            command,
+            capture_output = True,
+            text = True,
+            timeout = 15
+        )
+        if result.returncode == 0:
+            print(Fore.WHITE + result.stdout)
+        else:
+            print(Fore.RED + "[-] Could not retrive ARP information.")
+            if result.stderr:
+                print(result.stderr)
+    except subprocess.TimeoutExpired:
+        print(Fore.YELLOW + "[!] Operation Timed Out")
+    except FileNotFoundError:
+        print(Fore.RED + "[!] Required network utility not found.")
+    except Exception as error:
+        print(Fore.RED + f"[!] Error: {error}")
+    print(Fore.CYAN + "================================================")
+
 def startup():
     clear_screen()
     display_banner()
@@ -234,6 +295,12 @@ portcheck - Checks whether a TCP port is open
             traceroute_host(target)
         else:
             print(Fore.RED + "Please enter a target.")
+
+    elif command == "netinfo":
+        netinfo()
+
+    elif command == "arp":
+        arp_discovery()        
 
     else:
         print(Fore.YELLOW + "Unknown command!")
